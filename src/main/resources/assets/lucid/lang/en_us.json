@@ -1,0 +1,17 @@
+{
+  "itemGroup.lucid": "Lucid Tab",
+  "block.lucid.example_block": "Example Block",
+  "item.lucid.example_item": "Example Item",
+  "entity.lucid.windigo": "Windigo",
+  "item.lucid.windigo_spawn_egg": "Windigo Spawn Egg",
+
+  "key.lucid.toggle_shader": "Toggle Lucid Dream Shader",
+
+  "lucid.configuration.title": "Lucid Configs",
+  "lucid.configuration.section.lucid.common.toml": "Lucid Configs",
+  "lucid.configuration.section.lucid.common.toml.title": "Lucid Configs",
+  "lucid.configuration.items": "Item List",
+  "lucid.configuration.logDirtBlock": "Log Dirt Block",
+  "lucid.configuration.magicNumberIntroduction": "Magic Number Text",
+  "lucid.configuration.magicNumber": "Magic Number"
+}
