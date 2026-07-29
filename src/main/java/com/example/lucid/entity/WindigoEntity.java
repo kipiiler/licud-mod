@@ -4,6 +4,9 @@ import java.util.EnumSet;
 
 import com.example.lucid.LucidMod;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -26,9 +30,16 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 public class WindigoEntity extends Monster {
+    private static final double BASE_MAX_HEALTH = 48.0;
+    private static final double SCALE_PER_KILL = 0.08;
+    private static final double MAX_SCALE = 2.5;
+    private static final float KILL_HEAL_AMOUNT = 12.0F;
     private static final EntityDataAccessor<Boolean> DATA_DASHING =
             SynchedEntityData.defineId(WindigoEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_DASH_START_TICK =
@@ -42,14 +53,26 @@ public class WindigoEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 48.0)
+                .add(Attributes.MAX_HEALTH, BASE_MAX_HEALTH)
                 .add(Attributes.ARMOR, 5.0)
                 .add(Attributes.ATTACK_DAMAGE, 7.0)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.8)
-                .add(Attributes.JUMP_STRENGTH, 0.78)
-                .add(Attributes.MOVEMENT_SPEED, 0.29)
-                .add(Attributes.FOLLOW_RANGE, 48.0)
+                .add(Attributes.JUMP_STRENGTH, 0.9)
+                .add(Attributes.MOVEMENT_SPEED, 0.38)
+                .add(Attributes.STEP_HEIGHT, 1.0)
+                .add(Attributes.FOLLOW_RANGE, 64.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.35);
+    }
+
+    public static boolean checkSpawnRules(
+            EntityType<? extends Monster> type,
+            LevelAccessor level,
+            EntitySpawnReason spawnReason,
+            BlockPos pos,
+            RandomSource random) {
+        boolean passesNaturalRarity = spawnReason != EntitySpawnReason.NATURAL || random.nextInt(10) == 0;
+        return passesNaturalRarity
+                && Monster.checkAnyLightMonsterSpawnRules(type, level, spawnReason, pos, random);
     }
 
     @Override
@@ -64,7 +87,7 @@ public class WindigoEntity extends Monster {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new WindigoDashGoal(this));
         this.goalSelector.addGoal(1, new WindigoObstacleJumpGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
+        this.goalSelector.addGoal(2, new WindigoPursuitGoal(this));
         this.goalSelector.addGoal(5, new WideWanderGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -115,7 +138,38 @@ public class WindigoEntity extends Monster {
         return false;
     }
 
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        this.growFromKill();
+        this.heal(KILL_HEAL_AMOUNT);
+        level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + this.getBbHeight() * 0.65,
+                this.getZ(), 8, this.getBbWidth() * 0.35, this.getBbHeight() * 0.25,
+                this.getBbWidth() * 0.35, 0.08);
+        level.sendParticles(SpellParticleOption.create(ParticleTypes.INSTANT_EFFECT, 1.0F, 0.15F, 0.3F, 1.0F),
+                this.getX(), this.getY() + this.getBbHeight() * 0.5,
+                this.getZ(), 16, this.getBbWidth() * 0.4, this.getBbHeight() * 0.3,
+                this.getBbWidth() * 0.4, 0.12);
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.HOSTILE, 0.9F, 0.7F);
+        return super.killedEntity(level, entity, source);
+    }
+
+    private void growFromKill() {
+        var scale = this.getAttribute(Attributes.SCALE);
+        if (scale != null) {
+            double newScale = Math.min(MAX_SCALE, scale.getBaseValue() + SCALE_PER_KILL);
+            scale.setBaseValue(newScale);
+
+            var maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null) {
+                maxHealth.setBaseValue(BASE_MAX_HEALTH * newScale);
+            }
+        }
+    }
+
     private static final class WindigoObstacleJumpGoal extends Goal {
+        private static final double MAX_ASSISTED_JUMP_DISTANCE_SQR = 196.0;
+        private static final double JUMP_FORWARD_SPEED = 0.32;
         private final WindigoEntity windigo;
         private int cooldown;
 
@@ -134,14 +188,71 @@ public class WindigoEntity extends Monster {
                 return false;
             }
             LivingEntity target = this.windigo.getTarget();
-            boolean targetIsAbove = target != null && target.getY() > this.windigo.getY() + 1.1;
-            return this.windigo.horizontalCollision || targetIsAbove;
+            if (target == null || this.windigo.distanceToSqr(target) > MAX_ASSISTED_JUMP_DISTANCE_SQR) {
+                return this.windigo.horizontalCollision;
+            }
+
+            Path path = this.windigo.getNavigation().getPath();
+            boolean pathClimbs = path != null
+                    && !path.isDone()
+                    && path.getNextNode().y > this.windigo.getBlockY();
+            double horizontalDistanceSqr = this.windigo.distanceToSqr(
+                    target.getX(), this.windigo.getY(), target.getZ());
+            boolean targetIsAbove = horizontalDistanceSqr <= 49.0
+                    && target.getY() > this.windigo.getY() + 0.65;
+            return this.windigo.horizontalCollision || pathClimbs || targetIsAbove;
         }
 
         @Override
         public void start() {
             this.windigo.getJumpControl().jump();
-            this.cooldown = 16;
+            LivingEntity target = this.windigo.getTarget();
+            if (target != null) {
+                Vec3 towardTarget = new Vec3(
+                        target.getX() - this.windigo.getX(),
+                        0.0,
+                        target.getZ() - this.windigo.getZ());
+                if (towardTarget.lengthSqr() > 1.0E-4) {
+                    Vec3 movement = this.windigo.getDeltaMovement();
+                    Vec3 forward = towardTarget.normalize().scale(JUMP_FORWARD_SPEED);
+                    this.windigo.setDeltaMovement(forward.x, movement.y, forward.z);
+                    this.windigo.hurtMarked = true;
+                }
+            }
+            this.cooldown = 8;
+        }
+    }
+
+    private static final class WindigoPursuitGoal extends MeleeAttackGoal {
+        private static final double CHASE_SPEED = 1.35;
+        private final WindigoEntity windigo;
+
+        private WindigoPursuitGoal(WindigoEntity windigo) {
+            super(windigo, CHASE_SPEED, true);
+            this.windigo = windigo;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            LivingEntity target = this.windigo.getTarget();
+            if (target != null
+                    && !this.windigo.isDashing()
+                    && !this.windigo.isWithinMeleeAttackRange(target)) {
+                double elevation = target.getY() - this.windigo.getY();
+                double horizontalDistanceSqr = this.windigo.distanceToSqr(
+                        target.getX(), this.windigo.getY(), target.getZ());
+                boolean directLeapRoute = elevation > 0.65
+                        && elevation <= 3.5
+                        && horizontalDistanceSqr <= 196.0;
+                if (directLeapRoute) {
+                    this.windigo.getNavigation().stop();
+                }
+                if (directLeapRoute || this.windigo.getNavigation().isDone()) {
+                    this.windigo.getMoveControl().setWantedPosition(
+                            target.getX(), target.getY(), target.getZ(), CHASE_SPEED);
+                }
+            }
         }
     }
 

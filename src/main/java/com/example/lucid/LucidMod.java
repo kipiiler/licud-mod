@@ -3,12 +3,15 @@ package com.example.lucid;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 import com.example.lucid.entity.SlashFieldEntity;
 import com.example.lucid.entity.WindigoEntity;
+import com.example.lucid.worldgen.WindigoMountainBiomeSource;
+import com.example.lucid.worldgen.WindigoMountainDensityFunction;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +28,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -34,6 +39,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -46,6 +54,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -64,6 +73,10 @@ public class LucidMod {
     // Create a Deferred Register to hold Items which will all be registered under the "testmod" namespace
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(MODID);
+    public static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, MODID);
+    public static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITY_FUNCTION_TYPES =
+            DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MODID);
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "testmod" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     // Create a Deferred Register to hold GameTest functions which will all be registered under the "testmod" namespace
@@ -86,6 +99,12 @@ public class LucidMod {
             builder -> builder.sized(6.5F, 1.0F).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
     public static final DeferredItem<SpawnEggItem> WINDIGO_SPAWN_EGG = ITEMS.registerItem(
             "windigo_spawn_egg", SpawnEggItem::new, properties -> properties.spawnEgg(WINDIGO.get()));
+    public static final DeferredHolder<MapCodec<? extends BiomeSource>, MapCodec<WindigoMountainBiomeSource>>
+            WINDIGO_MOUNTAIN_BIOME_SOURCE = BIOME_SOURCES.register(
+                    "windigo_mountains", () -> WindigoMountainBiomeSource.CODEC);
+    public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<WindigoMountainDensityFunction>>
+            WINDIGO_MOUNTAIN_DENSITY = DENSITY_FUNCTION_TYPES.register(
+                    "windigo_mountain", () -> WindigoMountainDensityFunction.CODEC.codec());
 
     // Creates a creative tab with the id "testmod:example_tab" for the example item, that is placed after the combat tab
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
@@ -114,6 +133,8 @@ public class LucidMod {
         // Register the Deferred Register to the mod event bus so items get registered
         ITEMS.register(modEventBus);
         ENTITIES.register(modEventBus);
+        BIOME_SOURCES.register(modEventBus);
+        DENSITY_FUNCTION_TYPES.register(modEventBus);
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so game test functions get registered
@@ -129,6 +150,7 @@ public class LucidMod {
         // Register game test instances for runGameTestServer
         modEventBus.addListener(this::registerGameTests);
         modEventBus.addListener(this::registerEntityAttributes);
+        modEventBus.addListener(this::registerSpawnPlacements);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -136,6 +158,15 @@ public class LucidMod {
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(WINDIGO.get(), WindigoEntity.createAttributes().build());
+    }
+
+    private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(
+                WINDIGO.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WindigoEntity::checkSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -92,7 +92,9 @@ public class SlashFieldEntity extends Entity {
     }
 
     private boolean canDamage(LivingEntity target) {
-        return target.isAlive() && target != this.owner && this.owner.canAttack(target);
+        return target.isAlive()
+                && !(target instanceof WindigoEntity)
+                && this.owner.canAttack(target);
     }
 
     @Override

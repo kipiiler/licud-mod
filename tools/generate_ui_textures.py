@@ -133,7 +133,61 @@ def health_badge() -> None:
     canvas.write(ROOT / "src/main/resources/assets/lucid/textures/gui/health_badge.png")
 
 
+def windigo_spawn_egg() -> None:
+    canvas = Canvas(16, 16)
+    outline = (12, 14, 23, 255)
+    shadow = (29, 31, 48, 255)
+    body = (50, 49, 70, 255)
+    highlight = (76, 67, 88, 255)
+    bone_shadow = (132, 119, 91, 255)
+    bone = (208, 192, 145, 255)
+    bone_light = (237, 222, 172, 255)
+    eye = (178, 39, 61, 255)
+
+    rows = (
+        (1, 7, 8),
+        (2, 5, 10),
+        (3, 4, 11),
+        (4, 3, 12),
+        (5, 2, 13),
+        (6, 2, 13),
+        (7, 1, 14),
+        (8, 1, 14),
+        (9, 2, 13),
+        (10, 2, 13),
+        (11, 3, 12),
+        (12, 4, 11),
+        (13, 5, 10),
+        (14, 7, 8),
+    )
+    for y, left, right in rows:
+        canvas.rectangle(left, y, right - left + 1, 1, outline)
+        if right - left > 1:
+            canvas.rectangle(left + 1, y, right - left - 1, 1, body)
+
+    canvas.rectangle(3, 5, 2, 5, highlight)
+    canvas.rectangle(5, 3, 2, 2, highlight)
+    canvas.rectangle(11, 7, 2, 4, shadow)
+    canvas.rectangle(8, 11, 3, 2, shadow)
+
+    # Antlers frame a compact skull face in the middle of the egg.
+    for x, y in ((4, 4), (3, 3), (3, 5), (11, 4), (12, 3), (12, 5)):
+        canvas.set(x, y, bone_shadow)
+    canvas.rectangle(5, 5, 6, 1, bone_shadow)
+    canvas.rectangle(5, 6, 6, 4, bone)
+    canvas.rectangle(6, 5, 4, 1, bone)
+    canvas.rectangle(7, 10, 2, 2, bone_shadow)
+    canvas.rectangle(6, 6, 3, 1, bone_light)
+    canvas.set(6, 8, eye)
+    canvas.set(9, 8, eye)
+    canvas.set(7, 9, shadow)
+    canvas.set(8, 9, shadow)
+
+    canvas.write(ROOT / "src/main/resources/assets/lucid/textures/item/windigo_spawn_egg.png")
+
+
 if __name__ == "__main__":
     inventory()
     hotbar()
     health_badge()
+    windigo_spawn_egg()
