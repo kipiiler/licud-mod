@@ -12,7 +12,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,10 +47,14 @@ public class WindigoEntity extends Monster {
     private static final EntityDataAccessor<Integer> DATA_DASH_START_TICK =
             SynchedEntityData.defineId(WindigoEntity.class, EntityDataSerializers.INT);
     private int dashCooldown;
+    private int distantRoarCooldown;
+    private int aggroSoundCooldown;
+    private boolean wasTargetingPlayer;
 
     public WindigoEntity(EntityType<? extends WindigoEntity> type, Level level) {
         super(type, level);
         this.xpReward = 15;
+        this.distantRoarCooldown = 800 + this.random.nextInt(1001);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -101,9 +107,79 @@ public class WindigoEntity extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide() && this.dashCooldown > 0) {
-            this.dashCooldown--;
+        if (!this.level().isClientSide()) {
+            if (this.dashCooldown > 0) {
+                this.dashCooldown--;
+            }
+            if (this.distantRoarCooldown > 0) {
+                this.distantRoarCooldown--;
+            }
+            if (this.aggroSoundCooldown > 0) {
+                this.aggroSoundCooldown--;
+            }
+            this.tickThreatSounds();
         }
+    }
+
+    private void tickThreatSounds() {
+        Player targetedPlayer = this.getTarget() instanceof Player player ? player : null;
+        boolean targetingPlayer = targetedPlayer != null;
+        if (targetingPlayer && !this.wasTargetingPlayer && this.aggroSoundCooldown == 0) {
+            this.playThreatSound(LucidMod.WINDIGO_AGGRO.get(),
+                    this.distanceScaledVolume(targetedPlayer, 80.0, 1.5F, 0.35F), 0.95F);
+            this.aggroSoundCooldown = 500;
+        }
+        this.wasTargetingPlayer = targetingPlayer;
+
+        if (this.distantRoarCooldown > 0) {
+            return;
+        }
+        Player nearestPlayer = this.level().getNearestPlayer(this, 100.0);
+        if (nearestPlayer != null && this.distanceToSqr(nearestPlayer) >= 400.0) {
+            this.playThreatSound(LucidMod.WINDIGO_LONG_ROAR.get(),
+                    this.distanceScaledVolume(nearestPlayer, 100.0, 1.8F, 0.3F),
+                    0.85F + this.random.nextFloat() * 0.1F);
+            this.distantRoarCooldown = 1800 + this.random.nextInt(1201);
+        } else {
+            this.distantRoarCooldown = 100;
+        }
+    }
+
+    private float distanceScaledVolume(Player player, double maximumDistance, float nearVolume, float farVolume) {
+        double distanceFactor = Math.min(1.0, this.distanceTo(player) / maximumDistance);
+        return (float)(nearVolume + (farVolume - nearVolume) * distanceFactor);
+    }
+
+    private void playThreatSound(SoundEvent sound, float volume, float pitch) {
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                sound, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 220;
+    }
+
+    @Override
+    public void playAmbientSound() {
+        if (this.getTarget() == null && !this.isDashing()) {
+            super.playAmbientSound();
+        }
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return LucidMod.WINDIGO_CALM.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return LucidMod.WINDIGO_ROAR_3.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return LucidMod.WINDIGO_ROAR_2.get();
     }
 
     public boolean isDashing() {
@@ -118,28 +194,27 @@ public class WindigoEntity extends Monster {
         this.entityData.set(DATA_DASHING, dashing);
     }
 
-    private void createSlashField() {
+    private void createSlashField(Vec3 position) {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
 
-        SlashFieldEntity field = LucidMod.WINDIGO_SLASH_FIELD.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        SlashFieldEntity field = LucidMod.WINDIGO_SLASH_FIELD.get().create(serverLevel, EntitySpawnReason.TRIGGERED);
         if (field != null) {
-            field.snapTo(this.getX(), this.getY() + 0.1, this.getZ());
+            field.snapTo(position.x, position.y + 0.1, position.z);
             field.setOwner(this);
             serverLevel.addFreshEntity(field);
         }
-        serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.7F, 0.55F);
     }
 
     @Override
-    public boolean causeFallDamage(double fallDistance, float damageModifier, net.minecraft.world.damagesource.DamageSource source) {
+    public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource source) {
         this.resetFallDistance();
         return false;
     }
 
     @Override
-    public boolean killedEntity(ServerLevel level, LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+    public boolean killedEntity(ServerLevel level, LivingEntity entity, DamageSource source) {
         this.growFromKill();
         this.heal(KILL_HEAL_AMOUNT);
         level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + this.getBbHeight() * 0.65,
@@ -269,8 +344,13 @@ public class WindigoEntity extends Monster {
 
     private static final class WindigoDashGoal extends Goal {
         private static final int WINDUP_TICKS = 12;
-        private static final int DASH_TICKS = 20;
-        private static final double DASH_SPEED = 1.35;
+        private static final int MIN_DASH_TICKS = 3;
+        private static final int MAX_DASH_TICKS = 14;
+        private static final double DASH_SPEED = 1.25;
+        private static final double MAX_DASH_ARC_HEIGHT = 1.25;
+        private static final double MAX_DASH_VERTICAL_DIFFERENCE = 4.0;
+        private static final double SLASH_TRAIL_SPACING = 2.75;
+        private static final double MIN_FINAL_TRAIL_DISTANCE_SQR = 0.25;
         private static final double MAX_DASH_DISTANCE_SQR = 225.0;
         private static final double CLOSE_DASH_DISTANCE_SQR = 25.0;
         private static final int CLOSE_DASH_COOLDOWN_TICKS = 140;
@@ -278,8 +358,13 @@ public class WindigoEntity extends Monster {
         private final WindigoEntity windigo;
         private int windup;
         private int dashTicks;
+        private int totalDashTicks;
+        private int elapsedDashTicks;
         private double startingDistanceSqr;
-        private Vec3 dashDirection = Vec3.ZERO;
+        private double dashArcHeight;
+        private Vec3 dashOrigin = Vec3.ZERO;
+        private Vec3 dashTarget = Vec3.ZERO;
+        private Vec3 lastSlashPosition = Vec3.ZERO;
 
         private WindigoDashGoal(WindigoEntity windigo) {
             this.windigo = windigo;
@@ -293,7 +378,11 @@ public class WindigoEntity extends Monster {
                 return false;
             }
             double distanceSqr = this.windigo.distanceToSqr(target);
-            if (distanceSqr > MAX_DASH_DISTANCE_SQR || !this.windigo.getSensing().hasLineOfSight(target)) {
+            double verticalDifference = Math.abs(target.getY() - this.windigo.getY());
+            if (!this.windigo.onGround()
+                    || distanceSqr > MAX_DASH_DISTANCE_SQR
+                    || verticalDifference > MAX_DASH_VERTICAL_DIFFERENCE
+                    || !this.windigo.getSensing().hasLineOfSight(target)) {
                 return false;
             }
             return distanceSqr > CLOSE_DASH_DISTANCE_SQR || this.windigo.getRandom().nextInt(12) == 0;
@@ -314,7 +403,12 @@ public class WindigoEntity extends Monster {
             this.startingDistanceSqr = target == null ? 0.0 : this.windigo.distanceToSqr(target);
             this.windup = WINDUP_TICKS;
             this.dashTicks = 0;
-            this.dashDirection = Vec3.ZERO;
+            this.totalDashTicks = 0;
+            this.elapsedDashTicks = 0;
+            this.dashArcHeight = 0.0;
+            this.dashOrigin = Vec3.ZERO;
+            this.dashTarget = Vec3.ZERO;
+            this.lastSlashPosition = Vec3.ZERO;
         }
 
         @Override
@@ -329,28 +423,61 @@ public class WindigoEntity extends Monster {
                 this.windigo.setDeltaMovement(this.windigo.getDeltaMovement().multiply(0.2, 1.0, 0.2));
                 this.windup--;
                 if (this.windup == 0) {
-                    Vec3 targetPoint = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
-                    Vec3 origin = this.windigo.position().add(0.0, this.windigo.getBbHeight() * 0.45, 0.0);
-                    Vec3 towardTarget = targetPoint.subtract(origin);
-                    double verticalAim = towardTarget.y;
-                    if (Math.abs(verticalAim) < 2.0) {
-                        double horizontalDistance = Math.sqrt(towardTarget.x * towardTarget.x + towardTarget.z * towardTarget.z);
-                        verticalAim = Math.min(6.0, 2.5 + horizontalDistance * 0.3 + this.windigo.getRandom().nextDouble() * 1.5);
-                    }
-                    this.dashDirection = new Vec3(towardTarget.x, verticalAim, towardTarget.z).normalize();
-                    this.dashTicks = DASH_TICKS;
+                    this.dashOrigin = this.windigo.position();
+                    double targetY = Math.max(
+                            this.dashOrigin.y - MAX_DASH_VERTICAL_DIFFERENCE,
+                            Math.min(this.dashOrigin.y + MAX_DASH_VERTICAL_DIFFERENCE, target.getY()));
+                    this.dashTarget = new Vec3(target.getX(), targetY, target.getZ());
+                    double dx = this.dashTarget.x - this.dashOrigin.x;
+                    double dz = this.dashTarget.z - this.dashOrigin.z;
+                    double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+                    int calculatedTicks = (int)Math.ceil(horizontalDistance / DASH_SPEED);
+                    this.totalDashTicks = Math.max(MIN_DASH_TICKS, Math.min(MAX_DASH_TICKS, calculatedTicks));
+                    this.dashTicks = this.totalDashTicks;
+                    this.elapsedDashTicks = 0;
+                    this.dashArcHeight = Math.min(MAX_DASH_ARC_HEIGHT, horizontalDistance * 0.1);
+                    this.lastSlashPosition = this.dashOrigin;
+                    this.windigo.createSlashField(this.dashOrigin);
                     this.windigo.entityData.set(DATA_DASH_START_TICK, this.windigo.tickCount);
-                    this.windigo.level().playSound(null, this.windigo.getX(), this.windigo.getY(), this.windigo.getZ(),
-                            SoundEvents.PHANTOM_SWOOP, SoundSource.HOSTILE, 1.3F, 0.65F);
+                    this.windigo.playThreatSound(LucidMod.WINDIGO_SCREECH.get(), 1.6F,
+                            0.9F + this.windigo.getRandom().nextFloat() * 0.1F);
                 }
                 return;
             }
 
-            this.windigo.setDeltaMovement(this.dashDirection.scale(DASH_SPEED));
-            this.windigo.hurtMarked = true;
-            this.dashTicks--;
-            if (this.windigo.horizontalCollision || this.windigo.getBoundingBox().inflate(0.65).intersects(target.getBoundingBox())) {
+            this.emitSlashTrailTo(this.windigo.position(), false);
+            if (this.windigo.getBoundingBox().inflate(0.65).intersects(target.getBoundingBox())) {
+                this.windigo.setDeltaMovement(Vec3.ZERO);
                 this.dashTicks = 0;
+                return;
+            }
+
+            this.elapsedDashTicks++;
+            double progress = Math.min(1.0, (double)this.elapsedDashTicks / this.totalDashTicks);
+            Vec3 nextPosition = this.dashOrigin.lerp(this.dashTarget, progress)
+                    .add(0.0, Math.sin(Math.PI * progress) * this.dashArcHeight, 0.0);
+            this.windigo.setDeltaMovement(nextPosition.subtract(this.windigo.position()));
+            this.windigo.hurtMarked = true;
+            this.dashTicks = this.totalDashTicks - this.elapsedDashTicks;
+            if (this.windigo.horizontalCollision) {
+                this.dashTicks = 0;
+            }
+        }
+
+        private void emitSlashTrailTo(Vec3 position, boolean includeEndpoint) {
+            Vec3 remaining = position.subtract(this.lastSlashPosition);
+            double distance = remaining.length();
+            while (distance >= SLASH_TRAIL_SPACING) {
+                this.lastSlashPosition = this.lastSlashPosition.add(
+                        remaining.scale(SLASH_TRAIL_SPACING / distance));
+                this.windigo.createSlashField(this.lastSlashPosition);
+                remaining = position.subtract(this.lastSlashPosition);
+                distance = remaining.length();
+            }
+
+            if (includeEndpoint && position.distanceToSqr(this.lastSlashPosition) >= MIN_FINAL_TRAIL_DISTANCE_SQR) {
+                this.lastSlashPosition = position;
+                this.windigo.createSlashField(position);
             }
         }
 
@@ -358,8 +485,11 @@ public class WindigoEntity extends Monster {
         public void stop() {
             if (this.windigo.isDashing()) {
                 this.windigo.setDashing(false);
-                this.windigo.setDeltaMovement(this.windigo.getDeltaMovement().multiply(0.25, 1.0, 0.25));
-                this.windigo.createSlashField();
+                if (this.totalDashTicks > 0) {
+                    this.emitSlashTrailTo(this.windigo.position(), true);
+                }
+                this.windigo.setDeltaMovement(this.windigo.getDeltaMovement().multiply(0.25, 0.0, 0.25));
+                this.windigo.playThreatSound(LucidMod.WINDIGO_ROAR_3.get(), 1.25F, 0.8F);
                 double distanceFactor = Math.min(1.0, Math.sqrt(this.startingDistanceSqr) / Math.sqrt(MAX_DASH_DISTANCE_SQR));
                 this.windigo.dashCooldown = (int)Math.round(
                         CLOSE_DASH_COOLDOWN_TICKS
@@ -367,6 +497,8 @@ public class WindigoEntity extends Monster {
             }
             this.windup = 0;
             this.dashTicks = 0;
+            this.totalDashTicks = 0;
+            this.elapsedDashTicks = 0;
         }
 
         @Override

@@ -32,7 +32,7 @@ public record WindigoMountainDensityFunction(
             return normalDensity;
         }
 
-        double vertical = Math.max(0.0, context.blockY() - 64.0) / 112.0;
+        double vertical = smoothstep(64.0, 232.0, context.blockY()) * 1.5;
         double mountainEnvelope = Math.max(0.0, field.heightDensity() - vertical);
         double raisedDensity = normalDensity + mountainEnvelope;
 

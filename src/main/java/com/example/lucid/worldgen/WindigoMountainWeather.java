@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
@@ -51,6 +52,7 @@ public final class WindigoMountainWeather {
 
             if (weather.windy()
                     && !(living instanceof WindigoEntity)
+                    && !isWearingWindigoBoots(living)
                     && living.getDeltaMovement().horizontalDistanceSqr() < WIND_TERMINAL_SPEED_SQR) {
                 living.push(
                         weather.direction().x * WIND_ACCELERATION,
@@ -68,6 +70,10 @@ public final class WindigoMountainWeather {
 
     private static boolean isInsideMountain(LivingEntity living) {
         return living.level().getBiome(living.blockPosition()).is(WINDIGO_PEAKS);
+    }
+
+    private static boolean isWearingWindigoBoots(LivingEntity living) {
+        return living.getItemBySlot(EquipmentSlot.FEET).is(LucidMod.WINDIGO_BOOTS.get());
     }
 
     static DailyWeather weatherFor(long seed, long day) {

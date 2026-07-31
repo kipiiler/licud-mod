@@ -15,15 +15,15 @@ final class WindigoMountainField {
         // Continentalness and erosion select a broad, irregular mountain country.
         // Weirdness then cuts separate mountains and ridgelines through that country.
         double rangeSignal = inland * 0.56 + intactTerrain * 0.44;
-        double range = smoothstep(0.36, 0.78, rangeSignal);
-        double mountain = smoothstep(0.22, 0.82, ridge);
-        double crest = Math.pow(ridge, 4.0);
+        double range = smoothstep(0.28, 0.88, rangeSignal);
+        double mountain = smoothstep(0.08, 0.94, ridge);
+        double crest = Math.pow(ridge, 2.4);
 
         // Low foothills keep the range blended into vanilla terrain. Mountains rise
         // above those foothills, while narrow crests provide visible ridges and peaks.
-        double foothills = range * 0.34;
-        double mountainMass = range * mountain * 1.02;
-        double ridgeRelief = range * crest * 0.64;
+        double foothills = range * 0.3;
+        double mountainMass = range * mountain * 0.96;
+        double ridgeRelief = range * crest * 0.52;
         double heightDensity = foothills + mountainMass + ridgeRelief;
 
         // Biomes follow the broad range, not individual ridges. This keeps the snowy

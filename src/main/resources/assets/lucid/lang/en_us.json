@@ -4,7 +4,16 @@
   "item.lucid.example_item": "Example Item",
   "entity.lucid.windigo": "Windigo",
   "item.lucid.windigo_spawn_egg": "Windigo Spawn Egg",
+  "item.lucid.windigo_leather": "Windigo Leather",
+  "item.lucid.windigo_boots": "Windigo Boots",
+  "item.lucid.grappling_gun": "Grappling Gun",
   "biome.lucid.windigo_peaks": "Windigo Peaks",
+  "subtitles.lucid.windigo.aggro": "Windigo locks onto its prey",
+  "subtitles.lucid.windigo.call": "A distant call echoes",
+  "subtitles.lucid.windigo.calm": "Windigo murmurs",
+  "subtitles.lucid.windigo.long_roar": "A long roar carries through the peaks",
+  "subtitles.lucid.windigo.roar": "Windigo roars",
+  "subtitles.lucid.windigo.screech": "Windigo screeches",
 
   "key.lucid.toggle_shader": "Toggle Lucid Dream Shader",
 

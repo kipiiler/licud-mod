@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "lucid:chests/windigo_ruined_hut"
+        }
+      ]
+    },
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "lucid:grappling_gun",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "random_sequence": "lucid:chests/windigo_ruined_hut_summit"
+}

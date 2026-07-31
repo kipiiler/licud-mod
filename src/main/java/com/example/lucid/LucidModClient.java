@@ -13,7 +13,15 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.bus.api.IEventBus;
 
 import com.example.lucid.client.LucidShaderHandler;
+import com.example.lucid.client.model.WindigoBootsModel;
 import com.example.lucid.client.model.WindigoModel;
+import com.example.lucid.client.model.PixelHandModel;
+import com.example.lucid.client.model.GrapplingGunModel;
+import com.example.lucid.client.model.GrapplingHookModel;
+import com.example.lucid.client.renderer.GrapplingGunRenderer;
+import com.example.lucid.client.renderer.GrapplingHookRenderer;
+import com.example.lucid.client.renderer.PixelHandRenderer;
+import com.example.lucid.client.renderer.WindigoBootsLayer;
 import com.example.lucid.client.renderer.WindigoRenderer;
 
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -33,15 +41,41 @@ public class LucidModClient {
         modEventBus.addListener(LucidShaderHandler::registerKeyMappings);
         modEventBus.addListener(this::registerRenderers);
         modEventBus.addListener(this::registerLayerDefinitions);
+        modEventBus.addListener(this::addLayers);
     }
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(LucidMod.WINDIGO.get(), WindigoRenderer::new);
         event.registerEntityRenderer(LucidMod.WINDIGO_SLASH_FIELD.get(), NoopRenderer::new);
+        event.registerEntityRenderer(LucidMod.GRAPPLING_HOOK.get(), GrapplingHookRenderer::new);
     }
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WindigoRenderer.MODEL_LAYER, WindigoModel::createBodyLayer);
+        event.registerLayerDefinition(WindigoBootsModel.MODEL_LAYER, WindigoBootsModel::createBodyLayer);
+        event.registerLayerDefinition(PixelHandModel.MODEL_LAYER, PixelHandModel::createBodyLayer);
+        event.registerLayerDefinition(GrapplingGunModel.MODEL_LAYER, GrapplingGunModel::createBodyLayer);
+        event.registerLayerDefinition(GrapplingHookModel.MODEL_LAYER, GrapplingHookModel::createBodyLayer);
+    }
+
+    private void addLayers(EntityRenderersEvent.AddLayers event) {
+        PixelHandRenderer.initialize(event.getContext().bakeLayer(PixelHandModel.MODEL_LAYER));
+        GrapplingGunRenderer.initialize(event.getContext().bakeLayer(GrapplingGunModel.MODEL_LAYER));
+        for (var skin : event.getSkins()) {
+            var playerRenderer = event.getPlayerRenderer(skin);
+            if (playerRenderer != null) {
+                playerRenderer.addLayer(new WindigoBootsLayer(
+                        playerRenderer,
+                        new WindigoBootsModel(event.getContext().bakeLayer(WindigoBootsModel.MODEL_LAYER))));
+            }
+
+            var mannequinRenderer = event.getMannequinRenderer(skin);
+            if (mannequinRenderer != null) {
+                mannequinRenderer.addLayer(new WindigoBootsLayer(
+                        mannequinRenderer,
+                        new WindigoBootsModel(event.getContext().bakeLayer(WindigoBootsModel.MODEL_LAYER))));
+            }
+        }
     }
 
     @SubscribeEvent

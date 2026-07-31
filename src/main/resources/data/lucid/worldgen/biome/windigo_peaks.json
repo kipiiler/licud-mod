@@ -7,7 +7,24 @@
         "sound": "minecraft:music.overworld.old_growth_taiga"
       }
     },
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": "lucid:windigo_call",
+        "tick_chance": 0.0006
+      },
+      "mood": {
+        "block_search_extent": 12,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 3000
+      }
+    },
+    "minecraft:audio/music_volume": 0.45,
     "minecraft:gameplay/increased_fire_burnout": true,
+    "minecraft:visual/fog_color": "#ffffff",
+    "minecraft:visual/fog_end_distance": 80.0,
+    "minecraft:visual/fog_start_distance": 16.0,
+    "minecraft:visual/sky_fog_end_distance": 80.0,
     "minecraft:visual/sky_color": "#7188b8"
   },
   "carvers": [
@@ -75,6 +92,7 @@
       "minecraft:spring_lava_frozen"
     ],
     [
+      "lucid:windigo_ruined_hut",
       "lucid:windigo_mega_spruce"
     ],
     [

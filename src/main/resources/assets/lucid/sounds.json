@@ -1,0 +1,56 @@
+{
+  "windigo_aggro": {
+    "subtitle": "subtitles.lucid.windigo.aggro",
+    "sounds": [
+      {
+        "name": "lucid:windigo/aggro",
+        "stream": true
+      }
+    ]
+  },
+  "windigo_call": {
+    "subtitle": "subtitles.lucid.windigo.call",
+    "sounds": [
+      "lucid:windigo/call"
+    ]
+  },
+  "windigo_calm": {
+    "subtitle": "subtitles.lucid.windigo.calm",
+    "sounds": [
+      "lucid:windigo/calm"
+    ]
+  },
+  "windigo_long_roar": {
+    "subtitle": "subtitles.lucid.windigo.long_roar",
+    "sounds": [
+      {
+        "name": "lucid:windigo/long_roar",
+        "stream": true
+      }
+    ]
+  },
+  "windigo_roar_2": {
+    "subtitle": "subtitles.lucid.windigo.roar",
+    "sounds": [
+      {
+        "name": "lucid:windigo/roar_2",
+        "stream": true
+      }
+    ]
+  },
+  "windigo_roar_3": {
+    "subtitle": "subtitles.lucid.windigo.roar",
+    "sounds": [
+      "lucid:windigo/roar_3"
+    ]
+  },
+  "windigo_screech": {
+    "subtitle": "subtitles.lucid.windigo.screech",
+    "sounds": [
+      {
+        "name": "lucid:windigo/screech",
+        "stream": true
+      }
+    ]
+  }
+}
