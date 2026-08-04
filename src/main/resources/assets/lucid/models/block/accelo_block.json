@@ -1,0 +1,34 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "glass": "lucid:block/accelo_glass",
+    "ring": "lucid:block/accelo_ring",
+    "particle": "lucid:block/accelo_ring"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 13, 15],
+      "faces": {
+        "north": {"texture": "#glass"},
+        "south": {"texture": "#glass"},
+        "east": {"texture": "#glass"},
+        "west": {"texture": "#glass"},
+        "up": {"texture": "#glass"},
+        "down": {"texture": "#glass"}
+      }
+    },
+    {
+      "from": [-1, 13, -1],
+      "to": [17, 15, 17],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#ring"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.75, 0.75, 0.75]}
+  }
+}

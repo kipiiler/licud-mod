@@ -1,0 +1,6 @@
+{
+  "feature": "lucid:algae_surface",
+  "placement": [
+    {"type": "minecraft:in_square"}
+  ]
+}

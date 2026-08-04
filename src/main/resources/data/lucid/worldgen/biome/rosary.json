@@ -1,0 +1,31 @@
+{
+  "attributes": {
+    "minecraft:visual/sky_color": "#efc5ff",
+    "minecraft:visual/fog_color": "#d8ecff",
+    "minecraft:audio/background_music": {
+      "default": {"max_delay":18000,"min_delay":8000,"sound":"minecraft:music.overworld.lush_caves"}
+    }
+  },
+  "carvers":["minecraft:cave","minecraft:canyon"],
+  "downfall":0.35,
+  "effects":{"water_color":"#44b8b4"},
+  "features":[
+    [],[],["minecraft:amethyst_geode"],["minecraft:monster_room"],[],[],
+    ["minecraft:ore_iron_middle","minecraft:ore_gold","minecraft:ore_diamond","minecraft:ore_lapis"],
+    [],["minecraft:spring_water"],["lucid:rosary_surface"],[]
+  ],
+  "has_precipitation":true,
+  "spawn_costs":{},
+  "spawners":{
+    "ambient":[],"axolotls":[],
+    "creature":[{"type":"minecraft:rabbit","maxCount":3,"minCount":1,"weight":6}],
+    "misc":[],
+    "monster":[
+      {"type":"lucid:manikin","maxCount":2,"minCount":1,"weight":35},
+      {"type":"minecraft:enderman","maxCount":2,"minCount":1,"weight":20},
+      {"type":"minecraft:slime","maxCount":3,"minCount":1,"weight":10}
+    ],
+    "underground_water_creature":[],"water_ambient":[],"water_creature":[]
+  },
+  "temperature":0.7
+}

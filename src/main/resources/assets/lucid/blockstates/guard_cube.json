@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "enabled=true": {"model":"lucid:block/guard_cube"},
+    "enabled=false": {"model":"lucid:block/guard_cube"}
+  }
+}

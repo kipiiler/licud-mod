@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {"rolls":1,"entries":[{"type":"minecraft:item","name":"lucid:nut"}],"conditions":[{"condition":"minecraft:random_chance","chance":0.7}]},
+    {"rolls":1,"entries":[{"type":"minecraft:item","name":"lucid:fruit_seed"}],"conditions":[{"condition":"minecraft:random_chance","chance":0.35}]},
+    {"rolls":1,"entries":[{"type":"minecraft:item","name":"lucid:style_seed"}],"conditions":[{"condition":"minecraft:random_chance","chance":0.1}]},
+    {"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:bread"}],"conditions":[{"condition":"minecraft:random_chance","chance":0.4}]},
+    {"rolls":1,"entries":[{"type":"minecraft:item","name":"lucid:dough_ring"}],"conditions":[{"condition":"minecraft:random_chance","chance":0.4}]}
+  ]
+}

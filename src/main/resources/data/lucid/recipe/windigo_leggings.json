@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["LLL", "L L", "L L"],
+  "key": {"L": "lucid:windigo_leather"},
+  "result": {"id": "lucid:windigo_leggings"}
+}

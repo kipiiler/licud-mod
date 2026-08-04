@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["AEA", "OCO", "OOO"],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "E": "minecraft:ender_eye",
+    "O": "#minecraft:logs",
+    "C": "minecraft:crafting_table"
+  },
+  "result": { "id": "lucid:apotheosis_table", "count": 1 }
+}

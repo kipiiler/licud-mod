@@ -258,6 +258,9 @@ public final class WindigoRuinedHutFeature extends Feature<NoneFeatureConfigurat
         place(level, base, 0, 1, 2, Blocks.CRAFTING_TABLE.defaultBlockState(), rotation);
         place(level, base, 1, 3, 2, Blocks.COBWEB.defaultBlockState(), rotation);
         place(level, base, -3, 3, -1, Blocks.COBWEB.defaultBlockState(), rotation);
+        if (summit && random.nextFloat() < 0.12F) {
+            place(level, base, -3, 1, -1, LucidMod.BLESSING_CUBE.get().defaultBlockState(), rotation);
+        }
 
         BlockState chest = Blocks.CHEST.defaultBlockState()
                 .setValue(ChestBlock.FACING, net.minecraft.core.Direction.WEST)

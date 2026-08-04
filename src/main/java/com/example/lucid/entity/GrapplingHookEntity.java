@@ -1,6 +1,7 @@
 package com.example.lucid.entity;
 
 import com.example.lucid.LucidMod;
+import com.example.lucid.progression.BloomingSystem;
 
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -70,7 +71,11 @@ public final class GrapplingHookEntity extends ThrowableProjectile {
     public void tick() {
         super.tick();
         Entity owner = this.getOwner();
-        if (owner == null || !owner.isAlive() || this.tickCount > MAX_LIFETIME || this.distanceToSqr(owner) > MAX_DISTANCE * MAX_DISTANCE) {
+        double maxDistance = MAX_DISTANCE;
+        if (owner instanceof net.minecraft.world.entity.player.Player player) {
+            maxDistance += BloomingSystem.grappleLevel(player) * 16.0;
+        }
+        if (owner == null || !owner.isAlive() || this.tickCount > MAX_LIFETIME || this.distanceToSqr(owner) > maxDistance * maxDistance) {
             this.discard();
             return;
         }
@@ -97,7 +102,10 @@ public final class GrapplingHookEntity extends ThrowableProjectile {
             return;
         }
 
-        double strength = Math.min(0.42, 0.12 + distance * 0.018);
+        int surge = owner instanceof net.minecraft.world.entity.player.Player player
+                ? BloomingSystem.grappleLevel(player)
+                : 0;
+        double strength = Math.min(0.42 + surge * 0.04, 0.12 + surge * 0.02 + distance * 0.018);
         Vec3 pull = target.normalize().scale(strength);
         Vec3 movement = owner.getDeltaMovement().scale(0.88).add(pull);
         owner.setDeltaMovement(movement);

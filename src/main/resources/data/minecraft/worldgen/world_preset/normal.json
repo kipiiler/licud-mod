@@ -8,7 +8,10 @@
           "type": "lucid:windigo_mountains",
           "preset": "minecraft:overworld",
           "biome": "lucid:windigo_peaks",
-          "transition_biome": "minecraft:snowy_taiga"
+          "transition_biome": "minecraft:snowy_taiga",
+          "algae_biome": "lucid:algae",
+          "abble_biome": "lucid:abble",
+          "rosary_biome": "lucid:rosary"
         },
         "settings": "lucid:windigo_overworld"
       }

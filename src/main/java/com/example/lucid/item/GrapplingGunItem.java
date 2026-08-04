@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.example.lucid.LucidMod;
 import com.example.lucid.entity.GrapplingHookEntity;
+import com.example.lucid.progression.BloomingSystem;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -37,7 +38,8 @@ public final class GrapplingGunItem extends Item {
                 level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.8F, 1.3F);
             } else {
                 GrapplingHookEntity hook = new GrapplingHookEntity(LucidMod.GRAPPLING_HOOK.get(), serverLevel, player);
-                hook.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.4F, 0.0F);
+                float velocity = 2.4F + BloomingSystem.grappleLevel(player) * 0.25F;
+                hook.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, velocity, 0.0F);
                 serverLevel.addFreshEntity(hook);
                 level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.9F, 0.75F);
             }

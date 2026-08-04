@@ -9,6 +9,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -19,7 +21,7 @@ public class SlashFieldEntity extends Entity {
     public static final double RADIUS = 3.25;
     private static final int DAMAGE_INTERVAL_TICKS = 10;
     private static final float DAMAGE_PER_PULSE = 3.0F;
-    private WindigoEntity owner;
+    private LivingEntity owner;
 
     public SlashFieldEntity(EntityType<? extends SlashFieldEntity> type, Level level) {
         super(type, level);
@@ -27,7 +29,7 @@ public class SlashFieldEntity extends Entity {
         this.setNoGravity(true);
     }
 
-    public void setOwner(WindigoEntity owner) {
+    public void setOwner(LivingEntity owner) {
         this.owner = owner;
     }
 
@@ -86,13 +88,17 @@ public class SlashFieldEntity extends Entity {
             double dx = target.getX() - this.getX();
             double dz = target.getZ() - this.getZ();
             if (dx * dx + dz * dz <= RADIUS * RADIUS) {
-                target.hurtServer(level, this.damageSources().mobAttack(this.owner), DAMAGE_PER_PULSE);
+                DamageSource source = this.owner instanceof Player player
+                        ? this.damageSources().playerAttack(player)
+                        : this.damageSources().mobAttack((Mob) this.owner);
+                target.hurtServer(level, source, DAMAGE_PER_PULSE);
             }
         }
     }
 
     private boolean canDamage(LivingEntity target) {
         return target.isAlive()
+                && target != this.owner
                 && !(target instanceof WindigoEntity)
                 && this.owner.canAttack(target);
     }

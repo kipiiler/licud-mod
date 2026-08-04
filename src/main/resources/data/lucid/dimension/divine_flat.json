@@ -1,0 +1,13 @@
+{
+  "type": "lucid:qualia",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "lucid:personal_qualia",
+      "features": false,
+      "lakes": false,
+      "layers": [{"block": "lucid:essence_block", "height": 9}],
+      "structure_overrides": []
+    }
+  }
+}

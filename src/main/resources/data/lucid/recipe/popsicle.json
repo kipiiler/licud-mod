@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SS ", " T "],
+  "key": {
+    "S": "minecraft:snow_block",
+    "T": "minecraft:stick"
+  },
+  "result": {"id": "lucid:popsicle"}
+}

@@ -1,0 +1,28 @@
+{
+  "attributes": {
+    "minecraft:visual/sky_color": "#b7d8dd",
+    "minecraft:visual/fog_color": "#d9c5d8",
+    "minecraft:audio/background_music": {"default": {"max_delay": 18000, "min_delay": 7000, "sound": "minecraft:music.overworld.grove"}}
+  },
+  "carvers": ["minecraft:cave", "minecraft:canyon"],
+  "downfall": 0.55,
+  "effects": {"water_color": "#78a9b5"},
+  "features": [
+    [], [], ["minecraft:amethyst_geode"], ["minecraft:monster_room"], [], [],
+    ["minecraft:ore_iron_middle", "minecraft:ore_gold", "minecraft:ore_diamond", "minecraft:ore_lapis"],
+    [], ["minecraft:spring_water"], ["lucid:abble_surface"], []
+  ],
+  "has_precipitation": true,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [{"type": "lucid:bubblebear", "maxCount": 3, "minCount": 1, "weight": 12}],
+    "misc": [],
+    "monster": [{"type": "lucid:manikin", "maxCount": 2, "minCount": 1, "weight": 6}],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.65
+}
